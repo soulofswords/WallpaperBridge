@@ -1,0 +1,52 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Wallpaper Bridge</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;padding:24px 16px;max-width:1040px;background:#101216;color:#f6f6fa;font:16px system-ui}small{color:#8be4c7;font-weight:600}h1{letter-spacing:-1px;margin:6px 0}p{color:#bfc6d2;font-size:14px;line-height:1.5}nav{display:flex;gap:8px;margin:18px 0}button,input,select,a{font:inherit;background:#252932;color:inherit;border:0;border-radius:12px;padding:12px;min-width:0}input{flex:1;accent-color:#82ebc7}main{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(42%,180px),1fr));gap:16px 12px}main button{text-align:left;padding:0 0 10px;overflow:hidden}main img{display:block;width:100%;aspect-ratio:1;object-fit:cover;background:#1b1e25;margin-bottom:8px}main small,main span{display:block;margin:3px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}dialog{background:#161a20;color:white;border:0;border-radius:20px;width:min(94%,480px);padding:18px}dialog::backdrop{background:#000b}#shot{display:block;max-height:46vh;max-width:100%;margin:auto;border-radius:8px}#name{overflow-wrap:anywhere}a{display:block;text-align:center;text-decoration:none;background:#94edce;color:#112a20;margin:10px 0}a[hidden]{display:none}label{display:flex;align-items:center}#close{float:right;margin-left:10px}
+</style>
+<small>WINDOWS &nbsp; / &nbsp; LOCAL NETWORK</small><h1>Wallpaper Bridge</h1>
+<p id=status>Connecting…</p><nav><input id=q type=search placeholder="Search wallpapers" aria-label=Search><select id=filter aria-label=Type><option>All</option><option>Video</option><option>Photo</option><option>Preview</option></select></nav>
+<main></main><dialog><button id=close>Done</button><strong id=name></strong><p id=note></p>
+<img id=shot alt="Wallpaper crop"><label>Crop position<input type=range id=pos min=0 max=100 value=50></label>
+<p>Touch and hold the image to save it to Photos. Then choose it in Settings → Wallpaper.</p>
+<a id=full>Open uncropped image</a><a id=clip download="wallpaper.mp4">Download 3-second MP4</a>
+<p id=hint>The MP4 needs a separate Live Photo converter for Lock Screen motion. iOS may reject some conversions.</p></dialog>
+<script>
+const $=s=>document.querySelector(s), modal=$('dialog')
+let rows=[],current=0
+function crop(){
+ const v=current+'/'+$('#pos').value
+ $('#shot').src='portrait/'+v
+ $('#clip').href='clip/'+v
+}
+function show(i){
+ current=i
+ const [title,type]=rows[i]
+ $('#name').textContent=title
+ $('#note').textContent=type==='Preview'?'Low-resolution preview only. The original project needs Wallpaper Engine on Windows.':'Portrait export · 9:19.5'
+ $('#pos').value=50
+ $('#full').href='full/'+i+'/50'
+ $('#clip').hidden=$('#hint').hidden=type!=='Video'
+ crop()
+ modal.showModal()
+}
+function render(){
+ const grid=$('main')
+ grid.replaceChildren()
+ rows.forEach(([title,type],i)=>{
+ if(!title.toLowerCase().includes($('#q').value.toLowerCase())||!['All',type].includes($('#filter').value))return
+ const btn=document.createElement('button'), img=new Image(), label=document.createElement('span'), tag=document.createElement('small')
+ img.loading='lazy';img.src='thumb/'+i+'/0';img.alt=''
+ label.textContent=title;tag.textContent=type==='Preview'?'Preview only':type
+ btn.append(img,tag,label);btn.onclick=()=>show(i);grid.append(btn)
+ })
+ $('#status').textContent=grid.childElementCount+' of '+rows.length+' wallpapers · '+rows.filter(r=>r[1]==='Video').length+' video sources'
+}
+async function load(){
+ try{
+ const [done,data]=await (await fetch('list')).json()
+ rows=data;render()
+ if(!done){$('#status').textContent+=' · Scanning…';setTimeout(load,2500)}
+ }catch{$('#status').textContent='Connection lost. Scan the QR code on your PC again.'}
+}
+$('#pos').onchange=crop;$('#close').onclick=()=>modal.close()
+$('#q').oninput=render;$('#filter').onchange=render;load()
+</script></html>
